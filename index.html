@@ -257,7 +257,6 @@ footer{margin-top:96px; padding:26px 0 0; border-top:1px solid var(--ink); displ
   <div class="intro">
     <p>I'm a final-year Electronics and Instrumentation student at BITS Pilani Goa. I mostly work on RTL design and verification.</p>
     <p>I'm also working on <a href="#edgeos">EdgeOS</a>, a startup for deploying AI models on edge hardware. Outside of that I coordinate the BITS Goa Quiz Club and I'm training for the Hyderabad Marathon.</p>
-    <p>I'm looking for RTL, verification or EDA internships for 2027.</p>
   </div>
 
   <!-- ===================== WORK ===================== -->
@@ -320,6 +319,24 @@ footer{margin-top:96px; padding:26px 0 0; border-top:1px solid var(--ink); displ
       </div>
     </div>
 
+    <p class="sub-h">Earlier research</p>
+    <ul class="idx">
+      <li>
+        <div>
+          <h4>TinyCNet</h4>
+          <p>In Prof. Vipin Kizheppatt's research group at BITS Goa, I worked on TinyCNet, an open-source flow that turns a trained Keras CNN into vendor-agnostic, streaming Verilog assembled from a library of parameterised RTL blocks. I worked on those RTL building blocks and on benchmarking the generated hardware. On MNIST at 300 MHz it ran at about 360k frames/s, against 5.7k for AMD's DPU IP on a ZCU104. Published at IEEE ICM 2025 (Gadde, Vipin, Prince).</p>
+        </div>
+        <div class="m"><span>Verilog · Python · Zynq</span><span>2024–25</span><span><a href="https://doi.org/10.1109/ICM66518.2025.11322507">paper →</a></span><span><a href="https://github.com/vipinkmenon/tinyCnet">repo →</a></span></div>
+      </li>
+      <li>
+        <div>
+          <h4>Multi-metric kNN accelerator</h4>
+          <p>A kNN accelerator on Artix-7 that supports Euclidean, Manhattan, Hamming and cosine distance on one shared ALU, switching metrics with no cycle penalty. Cosine scores are negated so the same min-finding top-K sorter works for all four metrics. Reference vectors are normalised offline, which keeps division and square roots off the FPGA. 2.1× faster than a CPU baseline. Submitted to VLSID 2027.</p>
+        </div>
+        <div class="m"><span>Verilog · Artix-7</span><span>2025–26</span><span><a href="https://github.com/harrybhasky/KNN_FPGA">repo →</a></span></div>
+      </li>
+    </ul>
+
     <p class="sub-h">Other projects</p>
     <ul class="idx">
       <li>
@@ -329,13 +346,6 @@ footer{margin-top:96px; padding:26px 0 0; border-top:1px solid var(--ink); displ
           <p>The repo also has the model flow: a trained Keras model (MNIST, grayscale CIFAR-10) is exported to memory files for the hardware, along with each layer's intermediate outputs for checking the RTL layer by layer.</p>
         </div>
         <div class="m"><span>Verilog · Vivado · Zynq</span><span>2024–25</span><span><a href="https://github.com/r0b0am13/Hardware-Design-Automation-for-CNNs">repo →</a></span></div>
-      </li>
-      <li>
-        <div>
-          <h4>Multi-metric kNN accelerator</h4>
-          <p>A kNN accelerator on Artix-7 that supports Euclidean, Manhattan, Hamming and cosine distance on one shared ALU, switching metrics with no cycle penalty. Cosine scores are negated so the same min-finding top-K sorter works for all four metrics. Reference vectors are normalised offline, which keeps division and square roots off the FPGA. 2.1× faster than a CPU baseline. Submitted to VLSID 2027.</p>
-        </div>
-        <div class="m"><span>Verilog · Artix-7</span><span>2025–26</span><span><a href="https://github.com/harrybhasky/KNN_FPGA">repo →</a></span></div>
       </li>
       <li>
         <div>
@@ -471,7 +481,7 @@ footer{margin-top:96px; padding:26px 0 0; border-top:1px solid var(--ink); displ
       </li>
       <li>
         <div><h4>Undergraduate researcher, BITS Pilani Goa</h4>
-        <p>Accelerator micro-architecture with Prof. Vipin Kizheppatt: the systolic array and its SoC integration.</p></div>
+        <p>FPGA accelerators for ML with Prof. Vipin Kizheppatt: RTL building blocks and benchmarking for TinyCNet, and a systolic array with its SoC integration.</p></div>
         <div class="m"><span>Jan 2024 – May 2025</span></div>
       </li>
       <li>
