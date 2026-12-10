@@ -352,11 +352,17 @@ footer{margin-top:96px; padding:26px 0 0; border-top:1px solid var(--ink); displ
 
     <div class="feat" style="margin-top:56px">
       <h3>MutaSVA</h3>
-      <p class="what">LLM-written SystemVerilog assertions that catch real bugs · in progress</p>
+      <p class="what">LLM-written SystemVerilog assertions that catch real bugs · <a class="tag" style="text-decoration:none" href="mutasva/">read the write-up</a></p>
       <div class="prose">
         <p>LLM-generated SystemVerilog assertions are usually scored on whether they compile and prove, which rewards assertions that are vacuous or trivially true. MutaSVA scores them on whether they catch bugs instead. The LLM proposes assertions and open-source formal tools (SymbiYosys) act as the oracle: candidates that fail, are vacuous or are tautologies are filtered out, then the RTL is mutated. For each mutant the suite still misses, a miter of the original and the mutant gives a distinguishing trace, which goes back to the LLM to write an assertion that kills it.</p>
-        <p>Since open-source Yosys doesn't parse concurrent SVA, I wrote a translator from a restricted SVA subset to Yosys immediate assertions, checked against Verilator's native SVA with no mismatches over about 105k assertion events. Suites will be scored on held-out mutants, against a budget-matched resampling baseline.</p>
+        <p>Since open-source Yosys doesn't parse concurrent SVA, I wrote a translator from a restricted SVA subset to Yosys immediate assertions, checked against Verilator's native SVA with no mismatches over about 105k assertion events. Suites are scored on held-out mutants the model never saw, against placebo feedback and a budget-matched resampling baseline, across 1,248 paired runs on 19 design configurations.</p>
       </div>
+      <div class="nums">
+        <div><b>1,248</b><span>paired experiment arms across four frozen cohorts</span></div>
+        <div><b>3,053</b><span>RTL mutations classified by formal equivalence miters</span></div>
+        <div><b>0 / ~105k</b><span>translator mismatches vs Verilator's native SVA</span></div>
+      </div>
+      <a class="more" href="mutasva/">Full write-up: method, results and interactive charts →</a>
     </div>
 
     <p class="sub-h">Earlier research</p>

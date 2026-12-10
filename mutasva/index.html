@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MutaSVA · Hari Bhaskaran</title>
+<meta name="description" content="MutaSVA: a controlled audit of whether distinguishing traces help LLMs write SystemVerilog assertions that catch real bugs. Open-source formal tools as the oracle, scored on held-out RTL mutants.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}document.documentElement.classList.add('js')</script>
+<style>
+:root{
+  color-scheme: light;
+  --paper:#F3EFE6; --card:#FBF9F4; --ink:#1B1A17; --ink-2:#55524A; --ink-3:#8A867B; --rule:#DCD6C8;
+  --hot:#2453D6; --hot-ink:#1C44B4; --hot-wash:rgba(36,83,214,.08); --hot-soft:#A9BEF2;
+  --mute:#B9B3A5; --mute-2:#D6D0C2; --dark:#3B3933;
+  --serif:'Newsreader',Georgia,serif;
+  --sans:'Geist',system-ui,-apple-system,Segoe UI,sans-serif;
+  --mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --paper:#141310; --card:#1C1B17; --ink:#EDE9DF; --ink-2:#A9A498; --ink-3:#77736A; --rule:#2E2C26;
+    --hot:#5B9BFF; --hot-ink:#86B5FF; --hot-wash:rgba(91,155,255,.1); --hot-soft:#2F4E85;
+    --mute:#5E5A51; --mute-2:#3A3832; --dark:#A8A397;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --paper:#141310; --card:#1C1B17; --ink:#EDE9DF; --ink-2:#A9A498; --ink-3:#77736A; --rule:#2E2C26;
+  --hot:#5B9BFF; --hot-ink:#86B5FF; --hot-wash:rgba(91,155,255,.1); --hot-soft:#2F4E85;
+  --mute:#5E5A51; --mute-2:#3A3832; --dark:#A8A397;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{margin:0; background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--hot); outline-offset:3px; border-radius:2px}
+::selection{background:var(--hot); color:var(--paper)}
+code{font-family:var(--mono); font-size:.88em; background:var(--hot-wash); color:var(--hot-ink); padding:1px 5px; border-radius:3px}
+
+.wrap{max-width:1040px; margin:0 auto; padding:0 40px}
+.top{display:flex; justify-content:space-between; align-items:center; padding:22px 0; border-bottom:1px solid var(--rule); font-size:14px}
+.top a{text-decoration:none; color:var(--ink-2)}
+.top a:hover{color:var(--hot-ink)}
+.top .crumbs{display:flex; gap:10px; align-items:center}
+.top .crumbs span{color:var(--ink-3)}
+.themer{background:none; border:1px solid var(--rule); color:var(--ink-3); font-family:var(--mono); font-size:11.5px; padding:4px 10px; border-radius:999px; cursor:pointer}
+.themer:hover{color:var(--ink); border-color:var(--ink-3)}
+
+/* ---------- hero ---------- */
+.hero{padding:72px 0 30px; display:grid; grid-template-columns:1.25fr .75fr; gap:56px; align-items:end}
+.kick{font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--hot-ink); margin:0 0 18px; display:flex; gap:10px; align-items:center}
+.kick i{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--hot); animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+h1{font-family:var(--serif); font-weight:400; font-size:clamp(2.4rem,5.2vw,4.1rem); line-height:1.02; letter-spacing:-.025em; margin:0 0 22px}
+h1 em{font-style:italic; color:var(--hot-ink)}
+.dek{font-size:1.15rem; color:var(--ink-2); max-width:56ch; margin:0}
+.term{background:#1B1A17; color:#EDE9DF; border:1px solid #2E2C26; font-family:var(--mono); font-size:12.5px; line-height:1.75; padding:18px 18px 14px; border-radius:6px; min-height:228px; box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
+.term #termlog div{display:flex; justify-content:space-between; gap:12px; white-space:pre}
+.term .bar{display:flex; gap:6px; margin-bottom:12px}
+.term .bar b{width:9px; height:9px; border-radius:50%; background:rgba(127,127,127,.45)}
+.term .ok{color:#8DD8A4} .term .no{color:#F2A08C} .term .dim{opacity:.55} .term .hl{color:#8DB8FF}
+.term .cur{display:inline-block; width:7px; height:14px; background:currentColor; vertical-align:-2px; animation:pulse 1s steps(1) infinite}
+
+.hero>*,.cols>*{min-width:0}
+.term{overflow-x:auto}
+.term #termlog{min-width:max-content}
+/* ---------- stat strip ---------- */
+.stats{display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--ink); border-bottom:1px solid var(--rule); margin:40px 0 0}
+.stats div{padding:20px 18px 18px 0}
+.stats div+div{padding-left:18px; border-left:1px solid var(--rule)}
+.stats div:nth-child(5){border-left:0; padding-left:0}
+.stats div:nth-child(n+5){border-top:1px solid var(--rule)}
+.stats b{display:block; font-family:var(--mono); font-weight:500; font-size:clamp(1.5rem,2.6vw,2rem); letter-spacing:-.02em; color:var(--ink); line-height:1.15}
+.stats b small{font-size:.55em; color:var(--ink-3); font-weight:400; margin-left:2px}
+.stats span{font-size:13px; color:var(--ink-3); line-height:1.4; display:block; margin-top:4px}
+.stats .hot b{color:var(--hot-ink)}
+
+/* ---------- sections ---------- */
+section{padding-top:96px}
+.sh{display:grid; grid-template-columns:72px 1fr; gap:0 18px; align-items:baseline; margin:0 0 26px; padding-bottom:14px; border-bottom:1px solid var(--ink)}
+.sh .n{font-family:var(--mono); font-size:12px; color:var(--hot-ink)}
+.sh h2{font-family:var(--serif); font-weight:400; font-size:clamp(1.7rem,3vw,2.2rem); letter-spacing:-.015em; margin:0; line-height:1.1}
+.lede{font-family:var(--serif); font-size:clamp(1.25rem,2vw,1.45rem); line-height:1.42; color:var(--ink); max-width:62ch; margin:0 0 18px; letter-spacing:-.005em}
+.prose p{color:var(--ink-2); margin:0 0 14px; max-width:68ch}
+.prose p b{color:var(--ink); font-weight:500}
+.cols{display:grid; grid-template-columns:1fr 1fr; gap:40px}
+
+.abstract{background:var(--card); border:1px solid var(--rule); border-left:3px solid var(--hot); padding:26px 30px 22px; margin:0}
+.abstract h3{font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); margin:0 0 12px; font-weight:500}
+.abstract p{font-family:var(--serif); font-size:1.13rem; line-height:1.6; color:var(--ink); margin:0 0 12px; max-width:none}
+.abstract p:last-child{margin:0}
+.abstract mark{background:var(--hot-wash); color:var(--hot-ink); padding:0 3px; border-radius:2px}
+
+/* figures */
+.fig{margin:28px 0 0; background:var(--card); border:1px solid var(--rule); padding:22px 22px 16px; position:relative}
+.fig h4{font-size:14.5px; font-weight:500; margin:0 0 2px}
+.fig .sub{font-size:13px; color:var(--ink-3); margin:0 0 14px}
+.fig svg{display:block; width:100%; height:auto; overflow:visible}
+.fig figcaption{margin-top:12px; font-size:12.5px; color:var(--ink-3); max-width:76ch; line-height:1.5}
+.lbl{font-family:var(--mono); font-size:11px; fill:var(--ink-3)}
+.lbl-b{font-family:var(--sans); font-size:12.5px; fill:var(--ink); font-weight:500}
+.lbl-h{fill:var(--hot-ink)}
+.lbl-c{text-anchor:middle} .lbl-e{text-anchor:end}
+.gridl{stroke:var(--rule); stroke-width:1}
+.zero{stroke:var(--ink-2); stroke-width:1.2}
+
+/* controls */
+.seg{display:inline-flex; border:1px solid var(--rule); border-radius:999px; padding:3px; gap:2px; background:var(--paper); margin:0 0 16px; flex-wrap:wrap}
+.seg button{font:inherit; font-size:12.5px; border:0; background:none; color:var(--ink-2); padding:5px 12px; border-radius:999px; cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink)}
+.ctrl{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink-2); margin:0 0 12px}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px}
+
+/* tooltip */
+.tip{position:fixed; z-index:20; pointer-events:none; background:var(--ink); color:var(--paper); font-size:12.5px; line-height:1.45; padding:8px 11px; border-radius:5px; max-width:260px; opacity:0; transform:translateY(4px); transition:opacity .12s, transform .12s; box-shadow:0 10px 24px -12px rgba(0,0,0,.5)}
+.tip.on{opacity:1; transform:none}
+.tip b{font-family:var(--mono); font-weight:500}
+.tip .k{opacity:.65}
+.hit{fill:transparent; cursor:default}
+
+/* pipeline */
+.pipe{display:grid; grid-template-columns:repeat(7,1fr); gap:0; margin:26px 0 0; border:1px solid var(--rule); background:var(--card); counter-reset:s}
+.pipe li{list-style:none; padding:16px 14px 16px; position:relative; font-size:13.5px; color:var(--ink-2); line-height:1.45}
+.pipe li+li{border-left:1px solid var(--rule)}
+.pipe li b{display:block; color:var(--ink); font-weight:500; font-size:14px; margin-bottom:4px}
+.pipe li::before{counter-increment:s; content:"S" counter(s); display:block; font-family:var(--mono); font-size:11px; color:var(--hot-ink); margin-bottom:8px}
+.pipe li .tool{display:block; font-family:var(--mono); font-size:10.5px; color:var(--ink-3); margin-top:8px}
+.pipe li.llm{background:var(--hot-wash)}
+.pipe li.llm::after{content:"LLM"; position:absolute; top:14px; right:12px; font-family:var(--mono); font-size:10px; color:var(--hot-ink); border:1px solid var(--hot); border-radius:999px; padding:0 6px}
+.pipe li.active{box-shadow:inset 0 -3px 0 var(--hot)}
+.pipe-wrap{position:relative}
+.loopnote{display:flex; justify-content:flex-end; margin-top:8px; font-family:var(--mono); font-size:11.5px; color:var(--hot-ink)}
+
+/* probe grid */
+.probe{display:grid; grid-template-columns:repeat(18,1fr); gap:4px; margin:8px 0 10px}
+.probe span{aspect-ratio:1; border-radius:3px; background:var(--mute-2); border:1px solid var(--mute); position:relative}
+.probe span.ok{background:var(--hot); border-color:var(--hot)}
+.probe span:hover{outline:2px solid var(--ink); outline-offset:1px}
+.check3{list-style:none; margin:16px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:12px}
+.check3 li{border:1px solid var(--rule); background:var(--card); padding:14px 16px; font-size:13.5px; color:var(--ink-2); line-height:1.45}
+.check3 li b{display:block; font-family:var(--mono); font-size:1.25rem; font-weight:500; color:var(--ink); margin-bottom:4px}
+
+/* code */
+.code{white-space:pre; background:var(--card); border:1px solid var(--rule); font-family:var(--mono); font-size:12.5px; line-height:1.7; padding:14px 16px; overflow-x:auto; margin:14px 0 0; color:var(--ink-2)}
+.code .c{color:var(--ink-3)} .code .x{color:var(--hot-ink)} .code .bad{text-decoration:underline wavy var(--ink-3) 1px; text-underline-offset:4px}
+
+/* table */
+.tbl{width:100%; border-collapse:collapse; font-size:13.5px; margin:8px 0 0}
+.tbl th{font-family:var(--mono); font-size:11px; font-weight:500; text-align:left; color:var(--ink-3); padding:8px 10px 8px 0; border-bottom:1px solid var(--ink); text-transform:uppercase; letter-spacing:.04em}
+.tbl td{padding:10px 10px 10px 0; border-bottom:1px solid var(--rule); color:var(--ink-2); vertical-align:top}
+.tbl td:first-child{color:var(--ink); font-weight:500}
+.tbl td.num,.tbl th.num{text-align:right; font-family:var(--mono)}
+.tbl tr:hover td{background:var(--hot-wash)}
+
+/* heatmap */
+.heat{display:grid; gap:3px; font-size:12px}
+.heat .h{font-family:var(--mono); font-size:10.5px; color:var(--ink-3); text-align:center; padding-bottom:4px; align-self:end}
+.heat .r{font-size:12.5px; color:var(--ink-2); padding-right:10px; display:flex; flex-direction:column; justify-content:center; line-height:1.2}
+.heat .r small{font-family:var(--mono); font-size:10.5px; color:var(--ink-3)}
+.heat .c{height:30px; border-radius:3px; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11.5px; color:var(--ink-3); background:var(--paper); border:1px solid var(--rule); cursor:default}
+.heat .c.na{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rule) 4px 5px); color:transparent}
+.heat .sep{grid-column:1/-1; height:8px}
+
+/* findings */
+.find{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:0; border-top:1px solid var(--ink)}
+.find li{padding:22px 24px 22px 0; border-bottom:1px solid var(--rule); font-size:14.5px; color:var(--ink-2)}
+.find li:nth-child(even){padding-left:24px; border-left:1px solid var(--rule)}
+.find li b{display:block; font-family:var(--serif); font-weight:500; font-size:1.2rem; color:var(--ink); margin-bottom:6px; line-height:1.25}
+.find li .big{display:block; font-family:var(--mono); font-size:1.6rem; color:var(--hot-ink); margin-bottom:6px; letter-spacing:-.02em}
+
+/* setup */
+.spec{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:1px solid var(--rule)}
+.spec div{padding:16px 18px 16px 0; border-bottom:1px solid var(--rule); font-size:13.5px; color:var(--ink-2)}
+.spec div:not(:nth-child(3n+1)){padding-left:18px; border-left:1px solid var(--rule)}
+.spec dt{font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-3); margin-bottom:4px}
+.spec dd{margin:0; color:var(--ink)}
+
+footer{margin:110px 0 0; padding:28px 0 46px; border-top:1px solid var(--ink); display:flex; justify-content:space-between; align-items:end; gap:20px; flex-wrap:wrap}
+footer p{margin:0; font-size:14.5px; color:var(--ink-2); max-width:48ch}
+footer .h{font-family:var(--serif); font-size:1.5rem; color:var(--ink); margin-bottom:6px}
+.pills{display:flex; gap:10px; flex-wrap:wrap}
+.pills a{font-size:14px; text-decoration:none; color:var(--ink); border:1px solid var(--rule); border-radius:999px; padding:7px 15px}
+.pills a:hover{border-color:var(--ink-3)}
+.pills a.pri{background:var(--hot); border-color:var(--hot); color:var(--paper)}
+.fine{font-size:12.5px; color:var(--ink-3); margin-top:18px; width:100%}
+
+/* reveal */
+.rv{opacity:1}
+@media (prefers-reduced-motion: no-preference){
+  html.js .rv{opacity:0; transform:translateY(14px); transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1)}
+  html.js .rv.in{opacity:1; transform:none}
+  .grow{transform-box:fill-box; transform-origin:left center; transform:scaleX(0); transition:transform .9s cubic-bezier(.35,.1,.25,1)}
+  .in .grow, .grow.go{transform:scaleX(1)}
+  .growy{transform-box:fill-box; transform-origin:center bottom; transform:scaleY(0); transition:transform .9s cubic-bezier(.35,.1,.25,1)}
+  .in .growy{transform:scaleY(1)}
+}
+
+@media (max-width:880px){
+  .wrap{padding:0 20px}
+  .hero{grid-template-columns:1fr; gap:30px; padding-top:48px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stats div:nth-child(odd){border-left:0; padding-left:0}
+  .stats div:nth-child(n+3){border-top:1px solid var(--rule)}
+  .cols{grid-template-columns:1fr; gap:10px}
+  .pipe{grid-template-columns:1fr}
+  .pipe li+li{border-left:0; border-top:1px solid var(--rule)}
+  .check3{grid-template-columns:1fr}
+  .find{grid-template-columns:1fr}
+  .find li:nth-child(even){padding-left:0; border-left:0}
+  .spec{grid-template-columns:1fr 1fr}
+  .spec div{padding-left:0!important; border-left:0!important}
+  .probe{grid-template-columns:repeat(12,1fr)}
+  .sh{grid-template-columns:1fr}
+  .heat-scroll{overflow-x:auto}
+  .term{font-size:11px}
+  .fig{padding:16px 14px 12px}
+  .heat{min-width:620px}
+}
+</style>
+</head>
+<body>
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<div class="wrap">
+
+<header class="top">
+  <div class="crumbs"><a href="../">← Hari Bhaskaran</a><span>/</span><span style="color:var(--ink)">MutaSVA</span></div>
+  <button class="themer" id="themer" type="button" aria-label="Switch colour theme">light / dark</button>
+</header>
+
+<!-- ===================== HERO ===================== -->
+<div class="hero">
+  <div>
+    <p class="kick"><i></i>MutaSVA · research draft · 2026</p>
+    <h1>Do distinguishing traces help LLMs write assertions that <em>catch bugs?</em></h1>
+    <p class="dek">An LLM writes SystemVerilog assertions. Open-source formal tools decide whether they are true, non-vacuous and actually kill mutated RTL. I built the pipeline end to end, then ran a controlled audit: does feeding the model a concrete counterexample trace beat cheaper feedback, or just resampling?</p>
+  </div>
+  <div class="term rv" aria-label="Example verdicts from the candidate filter">
+    <div class="bar"><b></b><b></b><b></b></div>
+    <div id="termlog"></div>
+    <div style="margin-top:10px;font-size:10.5px;opacity:.45">illustrative verdicts on a FIFO fixture</div>
+  </div>
+</div>
+
+<div class="stats rv" id="stats">
+  <div class="hot"><b data-count="1248">1,248</b><span>paired experiment arms (model × design × seed × policy)</span></div>
+  <div><b data-count="3053">3,053</b><span>RTL mutations listed and classified by formal miters</span></div>
+  <div><b data-count="19">19</b><span>design configurations from 5 public repos, up to 768 state bits</span></div>
+  <div><b data-count="2263">2,263</b><span>accepted assertion occurrences, each re-certified</span></div>
+  <div class="hot"><b>0<small> / ~105k</small></b><span>translator mismatches vs Verilator and a reference evaluator</span></div>
+  <div><b data-count="4">4</b><span>open-weight LLMs, 3 seeds each (Qwen2.5/3-Coder, gpt-oss 20B/120B)</span></div>
+  <div><b data-count="10000">10,000</b><span>design-cluster bootstrap draws per paired contrast</span></div>
+  <div><b data-count="105">105</b><span>regression tests, plus fresh-directory numerical replay</span></div>
+</div>
+
+<!-- ===================== ABSTRACT ===================== -->
+<section id="abstract" style="padding-top:64px">
+  <div class="abstract rv">
+    <h3>Abstract</h3>
+    <p>MutaSVA tests whether <mark>distinguishing traces</mark> improve LLM assertion synthesis beyond filtering. It generates restricted SVA-lite candidates, checks source validity and bounded non-vacuity, and scores concrete kills on <mark>held-out mutants</mark> the model never saw. Across four fixed cohorts (1,248 arm-runs; 19 design configurations), useful pre-filter rates were 18.9% with real traces and 19.0% with source-only resampling; median arm times were 13.6 s and 15.2 s. In the added-model cohort, real-trace held-out scores were 18.20% and 23.22%, close to the donor and resampling controls, and paired design-bootstrap intervals spanned zero.</p>
+    <p>So these experiments <b>do not</b> establish a general advantage for trace content, and that is the point: an iterative gain over a shared first sample is not, by itself, evidence that the trace helped. Separating source validity, fault discrimination, target alignment and resource use is what makes that visible. Everything runs on open-source formal tools (Yosys, SymbiYosys, Boolector, Z3), and every request, response, mutant population and kill matrix is retained so the numbers can be replayed.</p>
+  </div>
+</section>
+
+<!-- ===================== PROBLEM ===================== -->
+<section id="problem">
+  <div class="sh"><span class="n">01</span><h2>Passing is not the same as catching</h2></div>
+  <div class="cols">
+    <div class="prose rv">
+      <p class="lede">LLM-written assertions are usually judged on whether they compile and prove. That rewards the wrong thing.</p>
+      <p>An assertion can hold on the reference RTL and still reveal almost no defects. It can be <b>vacuous</b> (its trigger never fires), a <b>tautology</b> (true for any signal values) or simply too weak. All of those "pass".</p>
+      <p>MutaSVA scores assertions on what verification engineers actually care about: when the RTL is broken, does the suite notice? Every RTL mutant the suite can tell apart from the original counts as a kill, and the headline score only counts mutants held out from feedback.</p>
+    </div>
+    <div class="rv">
+      <div class="code" aria-label="Examples of assertions that pass but are useless"><span class="c">// passes formal, catches nothing</span>
+assert property (push |-> <span class="bad">(full || !full)</span>);   <span class="c">// tautology</span>
+assert property (<span class="bad">rst &amp;&amp; push_ok</span> |-> ##1 !empty); <span class="c">// vacuous</span>
+
+<span class="c">// passes formal AND kills mutants</span>
+assert property (<span class="x">push_ok &amp;&amp; !pop_ok</span> |=> count == $past(count)+1);</div>
+      <p style="font-size:12.5px;color:var(--ink-3);margin:10px 0 0">Illustrative FIFO properties. The tautology check is exact: every signal becomes a free input, so a falsifiable property fails within its own history window.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PIPELINE ===================== -->
+<section id="pipeline">
+  <div class="sh"><span class="n">02</span><h2>The pipeline</h2></div>
+  <p class="lede rv">Formal tools are the oracle at every step. The LLM only ever proposes; nothing it writes is trusted until a solver says so.</p>
+  <div class="pipe-wrap rv">
+    <ol class="pipe" id="pipe" style="padding:0">
+      <li class="llm"><b>Generate</b>Candidates in SVA-lite from RTL and a behaviour summary.<span class="tool">LLM</span></li>
+      <li><b>Translate</b>SVA-lite to Yosys immediate assertions, inlined with <code>`include</code>.<span class="tool">sva_lite.py</span></li>
+      <li><b>Prove</b>Keep-going BMC on the reference RTL; counterexample kept for one repair.<span class="tool">SymbiYosys</span></li>
+      <li><b>Vacuity</b>Antecedent must be reachable; consequent must not be a tautology.<span class="tool">SBY cover / BMC</span></li>
+      <li><b>Mutate</b>Netlist mutants; equivalent ones removed with a miter, BMC and k-induction.<span class="tool">Yosys mutate</span></li>
+      <li class="llm"><b>Trace feedback</b>Miter original vs. surviving mutant gives a distinguishing trace back to the LLM.<span class="tool">SBY + LLM</span></li>
+      <li><b>Minimise</b>Kill matrix (assertion × mutant), greedy set cover on feedback kills only.<span class="tool">Python</span></li>
+    </ol>
+    <div class="loopnote">↺ S6 loops back to S1 for each refinement round</div>
+  </div>
+
+  <figure class="fig rv" id="funnelFig">
+    <h4>Where 3,053 listed mutations end up</h4>
+    <p class="sub">Every mutation is classified by a two-copy equivalence miter before any model runs. Only bounded-distinguishable mutants enter scoring.</p>
+    <div class="legend" id="funnelLegend"></div>
+    <svg id="funnel" viewBox="0 0 900 90" role="img" aria-labelledby="funnelT"><title id="funnelT">Stacked bar of mutation classes: 2,483 distinguishable, 50 proved equivalent, 233 inconsistent, 207 undetermined, 80 errors or timeouts</title></svg>
+    <figcaption>"Inconsistent" mutants make the related-state constraints unsatisfiable; they are excluded, never counted as equivalent or killed. Errors and timeouts stay explicit errors. Mutants are split into feedback and held-out sets by a seeded grouping of netlist cells, so sibling mutations never straddle the split.</figcaption>
+  </figure>
+</section>
+
+<!-- ===================== TRANSLATOR ===================== -->
+<section id="translator">
+  <div class="sh"><span class="n">03</span><h2>Making open-source formal speak SVA</h2></div>
+  <div class="cols">
+    <div class="prose rv">
+      <p class="lede">Open-source Yosys does not parse concurrent SVA. I found that out the systematic way.</p>
+      <p>I probed <b>36 SVA constructs</b> (implication, delays, repetition, <code>$past</code>, <code>$rose</code>, named properties, <code>bind</code> and more) through Yosys, SymbiYosys, Verilator and Icarus, each with a known-true and a known-false property. Only the immediate-assertion control worked. Worse, <code>bind</code> was <b>silently ignored</b>: a false property "passed".</p>
+      <p>So the LLM writes standard, readable SVA from a restricted subset (SVA-lite), and a translator lowers it to immediate assertions that Yosys accepts. That makes correctness of the translator the thing everything else rests on, so it is checked three independent ways.</p>
+    </div>
+    <div class="rv">
+      <figure class="fig" style="margin-top:0">
+        <h4>36-construct probe: what open-source Yosys parses</h4>
+        <p class="sub">Hover a cell for the construct.</p>
+        <div class="probe" id="probe" aria-label="35 of 36 concurrent SVA constructs fail to parse; only the immediate assertion control works"></div>
+        <div class="legend" style="margin:8px 0 0"><span><i style="background:var(--hot)"></i>parses and verifies</span><span><i style="background:var(--mute-2);border:1px solid var(--mute)"></i>parse error</span></div>
+      </figure>
+    </div>
+  </div>
+  <ul class="check3 rv">
+    <li><b>Reference evaluator</b>Written directly from the IEEE 1800 semantics for the subset.</li>
+    <li><b>0 mismatches</b>Differential simulation vs. Verilator's native SVA over ~105k assertion events (random properties × random traces).</li>
+    <li><b>Formal replay</b>Every SBY counterexample and cover trace is replayed through the reference evaluator and must agree.</li>
+  </ul>
+</section>
+
+<!-- ===================== DESIGN ===================== -->
+<section id="design">
+  <div class="sh"><span class="n">04</span><h2>A controlled experiment, not a demo</h2></div>
+  <p class="lede rv">Returning surviving mutants to an LLM is not new. The question here is whether the <em>content</em> of the trace earns the credit.</p>
+  <div class="cols">
+    <div class="prose rv">
+      <p>Each paired trial (model × design × seed) starts from one shared source-only sample. Then every arm gets a different kind of feedback under the same call cap:</p>
+      <table class="tbl">
+        <thead><tr><th>Policy</th><th>What the model sees</th></tr></thead>
+        <tbody>
+          <tr><td>Single-shot</td><td>Only the shared initial sample</td></tr>
+          <tr><td>Formal</td><td>Golden-filter verdicts only</td></tr>
+          <tr><td>Site</td><td>Mutation site and command, no trace</td></tr>
+          <tr><td style="color:var(--hot-ink)">Real trace</td><td>The genuine distinguishing witness</td></tr>
+          <tr><td>Donor</td><td>A witness from a <i>different</i> mutant</td></tr>
+          <tr><td>Incompatible</td><td>A donor formally proven unable to match the target</td></tr>
+          <tr><td>Resample</td><td>No feedback; re-sample within the real arm's measured token ceiling</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="prose rv">
+      <p>Four cohorts were frozen separately, with their own bounds and budgets, so they are analysed separately rather than pooled into a leaderboard.</p>
+      <table class="tbl">
+        <thead><tr><th>Cohort</th><th class="num">DUTs</th><th class="num">State bits</th><th class="num">F / H</th><th class="num">Arms</th></tr></thead>
+        <tbody>
+          <tr><td>I · small</td><td class="num">9</td><td class="num">2–64</td><td class="num">390 / 505</td><td class="num">324</td></tr>
+          <tr><td>II · larger</td><td class="num">6</td><td class="num">35–715</td><td class="num">502 / 382</td><td class="num">216</td></tr>
+          <tr><td>III · historical</td><td class="num">4</td><td class="num">4–768</td><td class="num">364 / 340</td><td class="num">288</td></tr>
+          <tr><td>IV · added models</td><td class="num">10</td><td class="num">4–768</td><td class="num">reuse II/III</td><td class="num">420</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;color:var(--ink-3);margin-top:10px">F / H = distinguishable feedback / held-out mutants. Designs: RTLLM circuits, AXI-stream and Wishbone IP, FIFOs, a width adapter, AXI-Lite GPIO, UART TX, and four OpenTitan bug-fix histories. Held-out outcomes never enter generation, stopping, targeting or selection.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== RESULTS ===================== -->
+<section id="results">
+  <div class="sh"><span class="n">05</span><h2>Results</h2></div>
+  <p class="lede rv">Real traces never pull clearly ahead. Budget-matched resampling is competitive or better in every cohort.</p>
+
+  <figure class="fig rv" id="detFig">
+    <h4>Held-out mutant detection by feedback policy</h4>
+    <p class="sub">Source-proved macro detection (%), Table II. Pick a cohort and model.</p>
+    <div class="ctrl">
+      <div class="seg" id="cohortSeg" role="group" aria-label="Cohort"></div>
+      <div class="seg" id="modelSeg" role="group" aria-label="Model"></div>
+    </div>
+    <svg id="det" viewBox="0 0 900 290" role="img" aria-label="Bar chart of held-out detection rate per feedback policy"></svg>
+    <figcaption>Blue is the real-trace arm. Different inference and proof budgets across cohorts rule out a cross-cohort model ranking; the absolute drop from I to II reflects larger designs, longer bounds and different fault populations together.</figcaption>
+  </figure>
+
+  <figure class="fig rv" id="forestFig">
+    <h4>Paired effect of the real trace vs. each control</h4>
+    <p class="sub">Real minus control, percentage points, with 97.5% design-bootstrap intervals (10,000 draws). Right of zero favours real traces.</p>
+    <svg id="forest" viewBox="0 0 900 360" role="img" aria-label="Forest plot: every interval crosses zero"></svg>
+    <figcaption>Every interval spans zero. Intervals describe sensitivity to which curated designs are in the cohort, not population-level confidence. Cohort I's resampling contrast is shown in Table II as point estimates only (42.34% vs 31.44% for Qwen2.5-Coder).</figcaption>
+  </figure>
+
+  <div class="cols" style="margin-top:0">
+    <figure class="fig rv" id="preFig">
+      <h4>Useful candidates per refinement batch</h4>
+      <p class="sub">Cohort I, 54 paired trials. "Useful" = bounded pass, non-vacuous, not a tautology.</p>
+      <svg id="pre" viewBox="0 0 440 230" role="img" aria-label="Useful candidate rates are all between 17 and 19 percent"></svg>
+      <figcaption>The filter sees roughly the same quality no matter what feedback the model got. Resampling checked 28% more candidates within the same token ceiling, at a median 15.2 s per arm vs 13.6 s for real traces.</figcaption>
+    </figure>
+    <figure class="fig rv" id="certFig">
+      <h4>Re-certifying every accepted assertion</h4>
+      <p class="sub">A second, independent proof engine (ABC PDR, 30 s cap) audits the frozen suites.</p>
+      <svg id="cert" viewBox="0 0 440 230" role="img" aria-label="Stacked bars of assertion certification per cohort"></svg>
+      <div class="legend" id="certLegend" style="margin:6px 0 0"></div>
+    </figure>
+  </div>
+
+  <figure class="fig rv" id="lateFig">
+    <h4>A bounded pass is not a proof</h4>
+    <p class="sub">18 accepted occurrences (12 distinct formulas) on a 64-bit Johnson counter passed the 20-cycle bound, then failed on longer executions.</p>
+    <svg id="late" viewBox="0 0 900 150" role="img" aria-label="Timeline: BMC bound at cycle 20, counterexamples found between cycles 71 and 166"></svg>
+    <figcaption>Example: "the least significant counter bit stays zero after reset" holds for 20 cycles and is false. All 18 were already excluded from the primary scores because they never received an unbounded proof; the audit shows why that policy matters.</figcaption>
+  </figure>
+
+  <figure class="fig rv" id="histFig">
+    <h4>Real bugs from OpenTitan's history</h4>
+    <p class="sub">Does a suite generated on the fixed RTL catch the exact historical bug in its parent? Each cell is k of 6 repeated suites (2 models × 3 seeds). Hover for details.</p>
+    <div class="heat-scroll"><div class="heat" id="heat"></div></div>
+    <figcaption>Parents, patches, tests and bug reports never enter the prompts, and parents are only scored after all generation and certification finish. A helper signal added by the arbiter fix doesn't exist in its parent: those properties are marked inapplicable and get no kill credit. Counts are repeated suites, not independent defects.</figcaption>
+  </figure>
+</section>
+
+<!-- ===================== FINDINGS ===================== -->
+<section id="findings">
+  <div class="sh"><span class="n">06</span><h2>What I'd tell someone building this</h2></div>
+  <ul class="find rv">
+    <li><span class="big">≈ 0</span><b>Iteration ≠ trace credit</b>Improving over a shared first sample doesn't show the trace helped. Placebo arms (donor, incompatible donor, site-only) and budget-matched resampling are what separate the two.</li>
+    <li><span class="big">−1.74 → +0.36</span><b>Composition moves the answer</b>Weighting the three source repositories equally flips the cohort-I real-minus-donor mean from −1.74 to +0.36 points; dropping RTLLM gives +1.93. Small benchmark sets need this kind of sensitivity check.</li>
+    <li><span class="big">7.23% → 9.16%</span><b>Proof policy reorders models</b>In cohort II, adding a second proof engine raised certified assertions from 285 to 340 and flipped the model ordering (Qwen 7.23% / gpt-oss 1.21% → 9.16% / 10.00%), with no change in generation at all.</li>
+    <li><span class="big">20 vs 166</span><b>Bounds hide false properties</b>Assertions that pass BMC at depth 20 failed at cycles 71–166. Only unbounded source certification should count toward a mutation score.</li>
+  </ul>
+</section>
+
+<!-- ===================== SETUP ===================== -->
+<section id="setup">
+  <div class="sh"><span class="n">07</span><h2>Setup and reproducibility</h2></div>
+  <dl class="spec rv">
+    <div><dt>Formal</dt><dd>Yosys 0.67, SymbiYosys v0.70, Boolector 3.2.4, Z3, ABC PDR</dd></div>
+    <div><dt>Simulation</dt><dd>Verilator (native SVA), Icarus; reference evaluator in Python</dd></div>
+    <div><dt>Models</dt><dd>Qwen2.5-Coder 32B, gpt-oss 20B, Qwen3-Coder 30B MoE, gpt-oss 120B</dd></div>
+    <div><dt>Sampling</dt><dd>Temperature 0.4 · 3 seeds per model/config · ≤ 20 accepted assertions</dd></div>
+    <div><dt>Bounds</dt><dd>BMC depth 20 (I), 48 (II–IV), 96 for UART · 15–30 s suite jobs</dd></div>
+    <div><dt>Compute</dt><dd>128 CPU threads, ~125 GiB RAM, 2 × 48 GB GPUs, local inference</dd></div>
+    <div><dt>Mutants</dt><dd>120 per cohort-I DUT, 200 per DUT in II/III, seeded generation and split</dd></div>
+    <div><dt>Statistics</dt><dd>Paired within model/config/seed · 10,000 design-cluster bootstrap draws</dd></div>
+    <div><dt>Retained</dt><dd>Every request, response, config, tool version, hash, stdout/stderr and stage timing</dd></div>
+  </dl>
+  <div class="prose rv" style="margin-top:22px">
+    <p><b>Scope, honestly.</b> SVA-lite is a sampled, two-state subset with a single positive clock edge, not full IEEE SVA. All designs and historical cases are public, so memorisation can't be ruled out. Netlist-level mutants may not match real designer bugs. Different budgets and quantisations mean this is not a model leaderboard. These limits are why the claims stay narrow.</p>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <div class="h">Want to talk about it?</div>
+    <p>I'm Hari, a final-year Electronics &amp; Instrumentation student at BITS Pilani Goa working on RTL design and verification. Happy to walk through the code, the numbers or the failures.</p>
+  </div>
+  <div class="pills">
+    <a href="../">Back to the main page</a>
+    <a href="https://github.com/harrybhasky">GitHub</a>
+    <a class="pri" href="mailto:haribhaskaran.19@gmail.com">Email me</a>
+  </div>
+  <p class="fine">All numbers on this page come from the current MutaSVA research draft (four frozen cohorts). Open-weight models generated the candidate assertions; they did not generate any measurements.</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg';
+function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function txt(s,a,p){var e=el('text',a,p);e.textContent=s;return e}
+var tip=document.getElementById('tip');
+function showTip(h,ev){tip.innerHTML=h;tip.classList.add('on');moveTip(ev)}
+function moveTip(ev){var x=ev.clientX+14,y=ev.clientY+14,w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.classList.remove('on')}
+function bindTip(node,html){node.addEventListener('mouseenter',function(e){showTip(html,e)});node.addEventListener('mousemove',moveTip);node.addEventListener('mouseleave',hideTip)}
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- terminal ---------- */
+var lines=[
+ ['dim','$ mutasva filter --design fifo --bmc 12'],
+ ['','cand_01  unknown signal wr_ptr_q','no','rejected_signal'],
+ ['','cand_02  push |-> (full || !full)','no','tautology'],
+ ['','cand_03  rst && push_ok |-> ..','no','vacuous'],
+ ['','cand_04  pop_ok |=> !full','ok','useful'],
+ ['','cand_05  push_ok && !pop_ok |=> ..','ok','useful'],
+ ['dim','$ mutasva kill --heldout'],
+ ['','held-out kills','hl','see results ↓']
+];
+var log=document.getElementById('termlog');
+function addLine(i){
+  if(i>=lines.length){var c=document.createElement('span');c.className='cur';log.appendChild(c);return}
+  var L=lines[i],d=document.createElement('div');if(L[0])d.className=L[0];
+  d.appendChild(document.createTextNode(L[1]));
+  if(L[2]){var s=document.createElement('span');s.className=L[2];s.textContent=L[3];d.appendChild(s)}
+  log.appendChild(d);setTimeout(function(){addLine(i+1)},reduce?0:420);
+}
+addLine(0);
+
+/* ---------- reveal + count-up ---------- */
+var rv=document.querySelectorAll('.rv,.fig');
+function fmt(n){return n.toLocaleString('en-US')}
+function count(b){var t=+b.getAttribute('data-count');if(reduce){b.textContent=fmt(t);return}var s=null;function f(ts){if(!s)s=ts;var p=Math.min(1,(ts-s)/1100),e=1-Math.pow(1-p,3);b.textContent=fmt(Math.round(t*e));if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll('[data-count]').forEach(count);io.unobserve(e.target)})},{threshold:.2});
+  rv.forEach(function(e){io.observe(e)});
+}else rv.forEach(function(e){e.classList.add('in')});
+
+/* ---------- pipeline highlight loop ---------- */
+var steps=document.querySelectorAll('#pipe li'),si=0;
+if(!reduce)setInterval(function(){steps.forEach(function(s,i){s.classList.toggle('active',i===si)});si=(si+1)%steps.length},1100);
+
+/* ---------- funnel ---------- */
+(function(){
+  var svg=document.getElementById('funnel'),leg=document.getElementById('funnelLegend');
+  var D=[['Distinguishable',2483,'var(--hot)','enters scoring (feedback + held-out)'],['Proved equivalent',50,'var(--dark)','no behavioural change; dropped'],['Inconsistent',233,'var(--mute)','related-state constraints unsatisfiable; excluded'],['Undetermined',207,'var(--mute-2)','neither distinguished nor proved equivalent'],['Error / timeout',80,'var(--ink-3)','kept as explicit errors']];
+  var T=3053,x=0,W=900,gap=2;
+  D.forEach(function(d,i){
+    var w=d[1]/T*W;
+    var r=el('rect',{x:x,y:16,width:Math.max(1,w-gap),height:40,fill:d[2],rx:i===0?4:0,class:'grow'},svg);
+    r.style.transitionDelay=(i*.08)+'s';
+    var h=el('rect',{x:x,y:6,width:Math.max(10,w),height:60,class:'hit'},svg);
+    bindTip(h,'<b>'+fmt(d[1])+'</b> '+d[0]+'<br><span class="k">'+(d[1]/T*100).toFixed(1)+'% · '+d[3]+'</span>');
+    if(i===0){txt(fmt(d[1])+' distinguishable',{x:x+12,y:41,class:'lbl'},svg).setAttribute('style','fill:var(--paper);font-size:12.5px')}
+    x+=w;
+    var s=document.createElement('span');s.innerHTML='<i style="background:'+d[2]+'"></i>'+d[0]+' · '+fmt(d[1]);leg.appendChild(s);
+  });
+  txt('0',{x:0,y:80,class:'lbl'},svg);txt('3,053 listed',{x:W,y:80,class:'lbl lbl-e'},svg);
+})();
+
+/* ---------- probe grid ---------- */
+(function(){
+  var names=['concurrent |-> with $past (prove)','concurrent |-> with $past (BMC)','immediate assert in always_ff (control)','|=> non-overlapping implication','|-> ##1 fixed delay','##[1:3] bounded delay','##[1:$] unbounded delay','a ##1 b |-> c sequence antecedent','$past(x, N), N > 1','$rose / $fell','$stable / $changed','named property','named sequence','default clocking / disable iff','labels + action block','[*2] consecutive repetition','[*1:2] range repetition','[->1] goto repetition','[=1] non-consecutive repetition','throughout','until (weak)','s_until (strong)','not / and / or on properties','implies / iff','if / else inside property','$onehot / $countones','$isunknown','local variable in property','cover property','cover property with sequence','assume property','s_eventually (liveness)','always / nexttime','bind of a checker module','intersect / within / first_match','$past with clock-enable argument'];
+  var g=document.getElementById('probe');
+  names.forEach(function(n,i){var s=document.createElement('span');var ok=i===2;if(ok)s.className='ok';g.appendChild(s);
+    bindTip(s,'<b>T'+String(i+1).padStart(2,'0')+'</b> '+n+'<br><span class="k">'+(ok?'parses, PASS on true / FAIL on false':'Yosys: parse error')+'</span>')});
+})();
+
+/* ---------- detection bars ---------- */
+(function(){
+  var P=['Single-shot','Formal','Site','Real trace','Donor','Incompatible','Resample'];
+  var C={
+    'I · small':{'Qwen2.5-Coder 32B':[23.55,35.40,38.91,31.44,36.07,null,42.34],'gpt-oss 20B':[7.38,21.93,22.80,21.10,19.95,null,23.41]},
+    'II · larger':{'Qwen2.5-Coder 32B':[2.48,3.38,3.61,7.23,4.19,null,6.04],'gpt-oss 20B':[0.34,2.29,1.05,1.21,1.05,null,2.81]},
+    'IV · added models':{'Qwen3-Coder 30B':[8.32,13.96,18.78,18.20,17.41,17.46,21.40],'gpt-oss 120B':[16.07,20.44,22.26,23.22,23.57,22.99,23.21]}
+  };
+  var cs=document.getElementById('cohortSeg'),ms=document.getElementById('modelSeg'),svg=document.getElementById('det');
+  var cur={c:'I · small',m:'Qwen2.5-Coder 32B'};
+  function btns(host,list,key){host.innerHTML='';list.forEach(function(v){var b=document.createElement('button');b.type='button';b.textContent=v;b.setAttribute('aria-pressed',cur[key]===v);b.onclick=function(){cur[key]=v;if(key==='c')cur.m=Object.keys(C[v])[0];render()};host.appendChild(b)})}
+  function render(){
+    btns(cs,Object.keys(C),'c');btns(ms,Object.keys(C[cur.c]),'m');
+    while(svg.firstChild)svg.removeChild(svg.firstChild);
+    var v=C[cur.c][cur.m],max=Math.max.apply(null,v.filter(function(x){return x!=null}));
+    var top=Math.ceil(max/5)*5||5,L=130,R=60,W=900-L-R,rowH=38,y0=10;
+    for(var t=0;t<=top;t+=(top>20?10:(top>8?2:1))){var x=L+t/top*W;el('line',{x1:x,y1:y0-4,x2:x,y2:y0+P.length*rowH,class:'gridl'},svg);txt(t+'%',{x:x,y:y0+P.length*rowH+16,class:'lbl lbl-c'},svg)}
+    var best=v.indexOf(max);
+    P.forEach(function(p,i){
+      var y=y0+i*rowH,val=v[i],isR=i===3;
+      txt(p,{x:L-12,y:y+rowH/2+4,class:'lbl-b lbl-e'+(isR?' lbl-h':'')},svg);
+      if(val==null){txt('not run in this cohort',{x:L+6,y:y+rowH/2+4,class:'lbl'},svg);return}
+      var w=Math.max(2,val/top*W);
+      var r=el('rect',{x:L,y:y+9,width:w,height:rowH-18,rx:4,fill:isR?'var(--hot)':(i===6?'var(--dark)':'var(--mute)'),class:'grow go'},svg);
+      if(!reduce){r.style.transform='scaleX(0)';requestAnimationFrame(function(){requestAnimationFrame(function(){r.style.transitionDelay=(i*.05)+'s';r.style.transform=''})})}
+      txt(val.toFixed(2)+'%'+(i===best?'  ▲ highest':''),{x:L+w+8,y:y+rowH/2+4,class:'lbl'+(isR?' lbl-h':'')},svg);
+      var h=el('rect',{x:0,y:y,width:900,height:rowH,class:'hit'},svg);
+      var d=(val-v[3]);bindTip(h,'<b>'+p+'</b> · '+val.toFixed(2)+'%<br><span class="k">'+cur.c+' · '+cur.m+(isR?'':'<br>vs real trace: '+(d>=0?'+':'')+d.toFixed(2)+' pts')+'</span>');
+    });
+  }
+  render();
+})();
+
+/* ---------- forest ---------- */
+(function(){
+  var svg=document.getElementById('forest');
+  var G=[
+    ['I · small (9 designs)',[['Other-mutant donor',-1.74,-7.93,4.53],['Site / command',-4.59,-9.96,0.31]]],
+    ['II · larger (6 designs)',[['Other-mutant donor',1.60,-1.23,5.37],['Site / command',1.89,-0.88,5.84],['Resampling',-0.21,-3.93,3.59]]],
+    ['IV · added models (10 configs)',[['Other-mutant donor',0.22,-3.96,4.40],['Site / command',0.19,-3.00,3.94],['Resampling',-1.59,-6.00,2.03],['Incompatible donor',0.49,-3.01,3.69]]]
+  ];
+  var L=230,R=190,W=900-L-R,lo=-10,hi=6,y=20;
+  function X(v){return L+(v-lo)/(hi-lo)*W}
+  var H=20+G.reduce(function(a,g){return a+24+g[1].length*28},0)+10;
+  svg.setAttribute('viewBox','0 0 900 '+(H+30));
+  for(var t=lo;t<=hi;t+=2){el('line',{x1:X(t),y1:8,x2:X(t),y2:H,class:t===0?'zero':'gridl'},svg);txt((t>0?'+':'')+t,{x:X(t),y:H+16,class:'lbl lbl-c'},svg)}
+  txt('favours control',{x:X(-0.4),y:H+30,class:'lbl lbl-e'},svg);txt('favours real trace →',{x:X(0.4),y:H+30,class:'lbl'},svg);
+  G.forEach(function(g,gi){
+    txt(g[0],{x:0,y:y+12,class:'lbl-b'},svg).setAttribute('style','font-size:12px;fill:var(--ink-2)');y+=24;
+    g[1].forEach(function(r,ri){
+      var cy=y+10;
+      txt(r[0],{x:14,y:cy+4,class:'lbl'},svg);
+      var ln=el('line',{x1:X(r[2]),y1:cy,x2:X(r[3]),y2:cy,stroke:'var(--ink-2)','stroke-width':2,'stroke-linecap':'round'},svg);
+      el('line',{x1:X(r[2]),y1:cy-5,x2:X(r[2]),y2:cy+5,stroke:'var(--ink-2)','stroke-width':1.5},svg);
+      el('line',{x1:X(r[3]),y1:cy-5,x2:X(r[3]),y2:cy+5,stroke:'var(--ink-2)','stroke-width':1.5},svg);
+      el('circle',{cx:X(r[1]),cy:cy,r:5.5,fill:'var(--hot)',stroke:'var(--card)','stroke-width':2},svg);
+      txt((r[1]>0?'+':'')+r[1].toFixed(2)+'  ['+r[2].toFixed(2)+', '+r[3].toFixed(2)+']',{x:900,y:cy+4,class:'lbl lbl-e'},svg);
+      if(!reduce){ln.style.strokeDasharray='600';ln.style.strokeDashoffset='600';ln.style.transition='stroke-dashoffset 1s ease '+(gi*.2+ri*.08)+'s';document.getElementById('forestFig').addEventListener('transitionend',function(){},{once:true});(function(l){var o=new IntersectionObserver(function(es){if(es[0].isIntersecting){l.style.strokeDashoffset='0';o.disconnect()}},{threshold:.3});o.observe(svg)})(ln)}
+      var h=el('rect',{x:0,y:cy-14,width:900,height:28,class:'hit'},svg);
+      bindTip(h,'<b>Real − '+r[0].toLowerCase()+'</b><br>'+(r[1]>0?'+':'')+r[1].toFixed(2)+' pts<br><span class="k">97.5% interval ['+r[2].toFixed(2)+', '+r[3].toFixed(2)+'] · crosses zero</span>');
+      y+=28;
+    });
+  });
+})();
+
+/* ---------- pre-filter ---------- */
+(function(){
+  var svg=document.getElementById('pre');
+  var D=[['Initial',38,222],['Real trace',90,476],['Donor',86,491],['Site',88,496],['Resample',116,609]];
+  var L=34,B=190,top=25,W=440-L-10,bw=W/D.length;
+  [0,5,10,15,20,25].forEach(function(t){var y=B-t/top*(B-14);el('line',{x1:L,y1:y,x2:440,y2:y,class:'gridl'},svg);txt(t+'%',{x:L-6,y:y+4,class:'lbl lbl-e'},svg)});
+  D.forEach(function(d,i){
+    var p=d[1]/d[2]*100,h=p/top*(B-14),x=L+i*bw+bw*.2,w=bw*.6,isR=i===1;
+    el('path',{d:'M'+x+','+B+'V'+(B-h+4)+'q0,-4 4,-4h'+(w-8)+'q4,0 4,4V'+B+'Z',fill:isR?'var(--hot)':(i===4?'var(--dark)':'var(--mute)'),class:'growy'},svg).style.transitionDelay=(i*.07)+'s';
+    txt(p.toFixed(1)+'%',{x:x+w/2,y:B-h-7,class:'lbl lbl-c'+(isR?' lbl-h':'')},svg);
+    txt(d[0],{x:x+w/2,y:B+16,class:'lbl lbl-c'},svg);
+    txt(d[1]+'/'+d[2],{x:x+w/2,y:B+30,class:'lbl lbl-c'},svg).setAttribute('style','font-size:10px');
+    var hh=el('rect',{x:L+i*bw,y:10,width:bw,height:B+24,class:'hit'},svg);
+    bindTip(hh,'<b>'+d[0]+'</b><br>'+d[1]+' useful of '+d[2]+' candidates ('+p.toFixed(1)+'%)');
+  });
+})();
+
+/* ---------- certification ---------- */
+(function(){
+  var svg=document.getElementById('cert'),leg=document.getElementById('certLegend');
+  var K=[['Primary proof','var(--hot)'],['Added by PDR','var(--hot-soft)'],['Concretely false','var(--dark)'],['Still unknown','var(--mute)']];
+  var D=[['I',566,41,18,0],['II',285,55,0,0],['III default',207,33,0,8],['III reset',154,9,0,0],['IV',812,75,0,0]];
+  var L=78,W=440-L-46,rowH=40,max=887;
+  K.forEach(function(k){var s=document.createElement('span');s.innerHTML='<i style="background:'+k[1]+'"></i>'+k[0];leg.appendChild(s)});
+  D.forEach(function(d,i){
+    var y=8+i*rowH,x=L,tot=d[1]+d[2]+d[3]+d[4];
+    txt(d[0],{x:L-10,y:y+rowH/2+2,class:'lbl lbl-e'},svg);
+    for(var j=1;j<=4;j++){if(!d[j])continue;var w=d[j]/max*W;var r=el('rect',{x:x,y:y+8,width:Math.max(1.5,w-2),height:rowH-20,fill:K[j-1][1],rx:j===1?3:0,class:'grow'},svg);r.style.transitionDelay=(i*.06)+'s';x+=w}
+    txt(String(tot),{x:x+4,y:y+rowH/2+2,class:'lbl'},svg);
+    var h=el('rect',{x:0,y:y,width:440,height:rowH,class:'hit'},svg);
+    bindTip(h,'<b>Cohort '+d[0]+'</b> · '+tot+' accepted<br>primary '+d[1]+' · PDR +'+d[2]+'<br><span class="k">false '+d[3]+' · unknown '+d[4]+'</span>');
+  });
+})();
+
+/* ---------- late failures ---------- */
+(function(){
+  var svg=document.getElementById('late'),L=20,W=860,max=180;
+  function X(c){return L+c/max*W}
+  el('line',{x1:L,y1:70,x2:L+W,y2:70,stroke:'var(--ink-3)','stroke-width':1},svg);
+  for(var c=0;c<=max;c+=20){el('line',{x1:X(c),y1:66,x2:X(c),y2:74,stroke:'var(--ink-3)'},svg);txt(String(c),{x:X(c),y:92,class:'lbl lbl-c'},svg)}
+  txt('cycles after reset',{x:L+W,y:112,class:'lbl lbl-e'},svg);
+  el('rect',{x:X(0),y:40,width:X(20)-X(0),height:30,fill:'var(--hot-wash)',stroke:'var(--hot)','stroke-width':1,rx:3},svg);
+  txt('BMC bound = 20: all 18 pass',{x:X(0)+4,y:30,class:'lbl lbl-h'},svg);
+  var band=el('rect',{x:X(71),y:44,width:X(166)-X(71),height:22,fill:'var(--dark)',rx:3,class:'grow'},svg);
+  txt('counterexamples found at cycles 71–166',{x:X(71),y:30,class:'lbl'},svg);
+  var h=el('rect',{x:X(71),y:30,width:X(166)-X(71),height:44,class:'hit'},svg);
+  bindTip(h,'<b>18 occurrences</b>, 12 distinct formulas<br><span class="k">64-bit Johnson counter · found by the secondary PDR audit</span>');
+  var fig=document.getElementById('lateFig');
+})();
+
+/* ---------- heatmap ---------- */
+(function(){
+  var P=['Single','Formal','Site','Real','Donor','Incomp.','Resample'];
+  var R=[
+    ['II','AXI adapter',[0,0,0,0,0,null,0]],
+    ['III default','Arbiter (172)',[0,0,0,0,0,null,1]],
+    ['III default','FIFO empty (2420)',[0,0,0,0,0,null,1]],
+    ['III default','FIFO reset (4625)',[0,1,0,0,1,null,1]],
+    ['III default','Entropy bucket (10281)',[3,3,3,3,3,null,3]],
+    ['III reset','Arbiter (172)',[0,0,0,0,0,null,0]],
+    ['III reset','FIFO empty (2420)',[0,0,1,1,1,null,0]],
+    ['III reset','FIFO reset (4625)',[0,0,0,0,0,null,2]],
+    ['III reset','Entropy bucket (10281)',[1,2,1,1,3,null,3]],
+    ['IV','AXI adapter',[0,0,0,0,0,0,0]],
+    ['IV','Arbiter (172)',[0,2,1,1,3,2,4]],
+    ['IV','FIFO empty (2420)',[0,1,1,2,0,1,0]],
+    ['IV','FIFO reset (4625)',[0,0,1,0,1,0,1]],
+    ['IV','Entropy bucket (10281)',[0,0,1,0,0,0,0]]
+  ];
+  var g=document.getElementById('heat');g.style.gridTemplateColumns='minmax(170px,1.6fr) repeat(7,1fr)';
+  var hd=document.createElement('div');g.appendChild(hd);
+  P.forEach(function(p,i){var d=document.createElement('div');d.className='h';d.textContent=p;if(i===3)d.style.color='var(--hot-ink)';g.appendChild(d)});
+  var last=null;
+  R.forEach(function(r){
+    if(last&&last!==r[0]){var s=document.createElement('div');s.className='sep';g.appendChild(s)}last=r[0];
+    var rl=document.createElement('div');rl.className='r';rl.innerHTML=r[1]+'<small>cohort '+r[0]+'</small>';g.appendChild(rl);
+    r[2].forEach(function(k,i){var c=document.createElement('div');
+      if(k==null){c.className='c na';c.textContent='–';bindTip(c,'Not run in this cohort')}
+      else{c.className='c';c.textContent=k+'/6';if(k>0){var a=k/6;c.style.background='color-mix(in srgb, var(--hot) '+Math.round(18+a*72)+'%, var(--card))';c.style.borderColor='transparent';c.style.color=a>.34?'var(--paper)':'var(--ink)'}
+        bindTip(c,'<b>'+r[1]+'</b> · '+P[i]+'<br>'+k+' of 6 suites caught the historical bug<br><span class="k">cohort '+r[0]+'</span>')}
+      if(i===3)c.style.boxShadow='inset 0 0 0 1.5px var(--hot)';
+      g.appendChild(c)});
+  });
+})();
+
+/* ---------- theme ---------- */
+(function(){var btn=document.getElementById('themer'),root=document.documentElement;btn.addEventListener('click',function(){var dark=matchMedia('(prefers-color-scheme: dark)').matches;var next=(root.getAttribute('data-theme')||(dark?'dark':'light'))==='dark'?'light':'dark';root.setAttribute('data-theme',next);try{localStorage.setItem('theme',next)}catch(e){}})})();
+})();
+</script>
+</body>
+</html>
