@@ -96,6 +96,16 @@ section{padding-top:96px}
 .abstract p:last-child{margin:0}
 .abstract mark{background:var(--hot-wash); color:var(--hot-ink); padding:0 3px; border-radius:2px}
 
+.power{margin:28px 0 0; padding:18px 22px; border:1px dashed var(--ink-3); background:transparent}
+.power h4{margin:0 0 6px; font-size:14.5px; font-weight:500}
+.power p{margin:0; font-size:14px; color:var(--ink-2); max-width:80ch}
+.power b{color:var(--ink); font-weight:500}
+.tldr{display:grid; grid-template-columns:repeat(3,1fr); border-top:1px solid var(--ink); border-bottom:1px solid var(--rule)}
+.tldr div{padding:18px 20px 18px 0}
+.tldr div+div{padding-left:20px; border-left:1px solid var(--rule)}
+.tldr span{display:block; font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--hot-ink); margin-bottom:6px}
+.tldr p{margin:0; font-family:var(--serif); font-size:1.12rem; line-height:1.45; color:var(--ink)}
+@media (max-width:880px){.tldr{grid-template-columns:1fr}.tldr div+div{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
 /* figures */
 .fig{margin:28px 0 0; background:var(--card); border:1px solid var(--rule); padding:22px 22px 16px; position:relative}
 .fig h4{font-size:14.5px; font-weight:500; margin:0 0 2px}
@@ -260,6 +270,15 @@ footer .h{font-family:var(--serif); font-size:1.5rem; color:var(--ink); margin-b
   <div><b data-count="105">105</b><span>regression tests, plus fresh-directory numerical replay</span></div>
 </div>
 
+<!-- ===================== TLDR ===================== -->
+<section id="tldr" style="padding-top:56px">
+  <div class="tldr rv">
+    <div><span>Asked</span><p>If an LLM writing SystemVerilog assertions is shown the exact trace where a buggy design differs from the correct one, does it write assertions that catch more bugs?</p></div>
+    <div><span>Found</span><p>Not reliably. Across 1,248 controlled runs, trace feedback did no better than cheaper feedback or simply asking the model again with the same token budget.</p></div>
+    <div><span>Why it matters</span><p>Gains in LLM verification loops are easy to credit to the wrong thing. Without placebo controls and unbounded proofs, a pipeline can look smarter than it is.</p></div>
+  </div>
+</section>
+
 <!-- ===================== ABSTRACT ===================== -->
 <section id="abstract" style="padding-top:64px">
   <div class="abstract rv">
@@ -390,7 +409,7 @@ assert property (<span class="x">push_ok &amp;&amp; !pop_ok</span> |=> count == 
       <div class="seg" id="modelSeg" role="group" aria-label="Model"></div>
     </div>
     <svg id="det" viewBox="0 0 900 290" role="img" aria-label="Bar chart of held-out detection rate per feedback policy"></svg>
-    <figcaption>Blue is the real-trace arm. Different inference and proof budgets across cohorts rule out a cross-cohort model ranking; the absolute drop from I to II reflects larger designs, longer bounds and different fault populations together.</figcaption>
+    <figcaption><b style="color:var(--ink);font-weight:500">Reading cohort I:</b> resampling (42.34%) beat real traces (31.44%) by about 11 points for Qwen2.5-Coder, and site-only feedback (38.91%) beat them too. The gap runs <i>against</i> traces. Blue is the real-trace arm. Different inference and proof budgets across cohorts rule out a cross-cohort model ranking; the absolute drop from I to II reflects larger designs, longer bounds and different fault populations together.</figcaption>
   </figure>
 
   <figure class="fig rv" id="forestFig">
@@ -399,6 +418,11 @@ assert property (<span class="x">push_ok &amp;&amp; !pop_ok</span> |=> count == 
     <svg id="forest" viewBox="0 0 900 360" role="img" aria-label="Forest plot: every interval crosses zero"></svg>
     <figcaption>Every interval spans zero. Intervals describe sensitivity to which curated designs are in the cohort, not population-level confidence. Cohort I's resampling contrast is shown in Table II as point estimates only (42.34% vs 31.44% for Qwen2.5-Coder).</figcaption>
   </figure>
+
+  <div class="power rv">
+    <h4>What this can and can't rule out</h4>
+    <p>"Intervals span zero" is not proof that traces never help. With 6–10 curated designs per cohort, the intervals are roughly 6–12 points wide. Their upper ends (+4.4 points in cohort IV, +5.4 to +5.8 in cohort II) are the largest trace advantage these designs are consistent with. So the study argues against a <b>large</b> benefit from traces, and cannot exclude a <b>small</b> one of a few points. Settling that needs more designs, not more seeds.</p>
+  </div>
 
   <div class="cols" style="margin-top:0">
     <figure class="fig rv" id="preFig">
@@ -457,6 +481,7 @@ assert property (<span class="x">push_ok &amp;&amp; !pop_ok</span> |=> count == 
   </dl>
   <div class="prose rv" style="margin-top:22px">
     <p><b>Scope, honestly.</b> SVA-lite is a sampled, two-state subset with a single positive clock edge, not full IEEE SVA. All designs and historical cases are public, so memorisation can't be ruled out. Netlist-level mutants may not match real designer bugs. Different budgets and quantisations mean this is not a model leaderboard. These limits are why the claims stay narrow.</p>
+    <p><b>Open questions.</b> All four models are open-weight and run locally; whether traces help stronger frontier models is untested and is the most obvious next experiment. Absolute held-out detection is modest (about 18–23% in the added-model cohort), and there is no head-to-head run against published tools such as NeuroAssertion or AssertCoder: the site-only arm is an information proxy, not a reproduction of them.</p>
   </div>
 </section>
 
@@ -467,10 +492,10 @@ assert property (<span class="x">push_ok &amp;&amp; !pop_ok</span> |=> count == 
   </div>
   <div class="pills">
     <a href="../">Back to the main page</a>
-    <a href="https://github.com/harrybhasky">GitHub</a>
+    <a href="https://github.com/harrybhasky">GitHub (harrybhasky)</a>
     <a class="pri" href="mailto:haribhaskaran.19@gmail.com">Email me</a>
   </div>
-  <p class="fine">All numbers on this page come from the current MutaSVA research draft (four frozen cohorts). Open-weight models generated the candidate assertions; they did not generate any measurements.</p>
+  <p class="fine">The code and paper aren't public yet while the paper is under review; I'm happy to share the code, run logs and replay scripts on request. All numbers on this page come from the current MutaSVA research draft (four frozen cohorts). Open-weight models generated the candidate assertions; they did not generate any measurements.</p>
 </footer>
 
 </div>
